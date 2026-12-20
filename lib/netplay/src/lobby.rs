@@ -23,9 +23,15 @@ pub enum DeviceOwner {
     Guest { id: PlayerId, name: String },
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub(crate) struct ProgramRun(u64);
+
+impl ProgramRun {
+    pub fn next(self) -> Self {
+        Self(self.0 + 1)
+    }
+}
 
 #[derive(Clone, Serialize, Deserialize)]
 pub(crate) struct ProgramStart {

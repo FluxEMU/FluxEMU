@@ -6,8 +6,12 @@ rust-version = { workspace = true }
 repository = { workspace = true }
 license = { workspace = true }
 
+[features]
+frontend = ["dep:fluxemu-frontend"]
+
 [dependencies]
 bytes = { workspace = true }
+fluxemu-frontend = { workspace = true, optional = true }
 fluxemu-identity = { workspace = true }
 fluxemu-input = { workspace = true }
 fluxemu-program = { workspace = true }

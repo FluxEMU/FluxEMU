@@ -2490,6 +2490,7 @@ name = "fluxemu-netplay"
 version = "0.0.1"
 dependencies = [
  "bytes",
+ "fluxemu-frontend",
  "fluxemu-identity",
  "fluxemu-input",
  "fluxemu-program",
