@@ -18,6 +18,22 @@ jobs:
         with:
           log-level: error
 
+  rustfmt:
+    name: Run rustfmt
+    runs-on: ubuntu-26.04
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: "true"
+
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rustfmt
+
+      - name: Check formatting
+        run: cargo +nightly fmt --all -- --check
+
   check:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
