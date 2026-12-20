@@ -19,8 +19,9 @@ allow = [
 [bans]
 multiple-versions = "allow"
 
-[advisories]
-ignore = [
-  { id = "RUSTSEC-2026-0192" },
-  { id = "RUSTSEC-2024-0436" },
+[sources]
+# We have to keep these around
+allow-git = [
+  "https://github.com/jmlepisto/clatter",
+  "https://github.com/encounter/nod",
 ]
