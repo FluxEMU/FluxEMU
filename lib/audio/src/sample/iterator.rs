@@ -16,6 +16,10 @@ pub trait SampleIterator<S: SampleFormat>: Iterator<Item = S> {
 
     /// Converts to a single channel frame
     fn map_frame(self) -> impl FrameIterator<S, 1>;
+
+    fn average(self) -> S
+    where
+        Self: ExactSizeIterator;
 }
 
 impl<S: SampleFormat, I: Iterator<Item = S>> SampleIterator<S> for I {
@@ -29,5 +33,13 @@ impl<S: SampleFormat, I: Iterator<Item = S>> SampleIterator<S> for I {
 
     fn map_frame(self) -> impl FrameIterator<S, 1> {
         self.map(SVector::from_element)
+    }
+
+    #[inline]
+    fn average(self) -> S
+    where
+        Self: ExactSizeIterator,
+    {
+        S::average(self)
     }
 }

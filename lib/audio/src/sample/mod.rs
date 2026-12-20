@@ -9,6 +9,9 @@ use fixed::{
 };
 use num::Zero;
 
+use self::average::Average;
+
+mod average;
 mod conversion;
 mod iterator;
 
@@ -29,6 +32,7 @@ pub trait SampleFormat:
     + Copy
     + Send
     + Sync
+    + Average
     + 'static
 {
     /// The minimum value of the sample
@@ -39,9 +43,6 @@ pub trait SampleFormat:
 
     /// The midpoint of the sample range
     fn equilibrium() -> Self;
-
-    /// Compute the arithmetic mean of a non-empty sequence of samples
-    fn average(samples: impl ExactSizeIterator<Item = Self>) -> Self;
 
     /// Clamps the sample, should be done after every set of operations
     fn normalize(self) -> Self {
@@ -67,16 +68,6 @@ macro_rules! sample_impl {
             fn equilibrium() -> Self {
                 0.0
             }
-
-            #[inline]
-            fn average(samples: impl ExactSizeIterator<Item = Self>) -> Self {
-                let count = samples.len();
-                if count == 0 {
-                    return Self::equilibrium();
-                }
-
-                samples.fold(0.0, |acc, s| acc + s) / count as Self
-            }
         }
     };
 
@@ -96,17 +87,6 @@ macro_rules! sample_impl {
             fn equilibrium() -> Self {
                 Self::from_bits(1 << (<$bits>::BITS - 1))
             }
-
-            #[inline]
-            fn average(samples: impl ExactSizeIterator<Item = Self>) -> Self {
-                let count = samples.len() as u128;
-                if count == 0 {
-                    return Self::equilibrium();
-                }
-
-                let sum: u128 = samples.fold(0, |acc, s| acc + u128::from(s.to_bits()));
-                Self::from_bits((sum / count) as $bits)
-            }
         }
     };
 
@@ -125,17 +105,6 @@ macro_rules! sample_impl {
             #[inline]
             fn equilibrium() -> Self {
                 Self::ZERO
-            }
-
-            #[inline]
-            fn average(samples: impl ExactSizeIterator<Item = Self>) -> Self {
-                let count = samples.len() as i128;
-                if count == 0 {
-                    return Self::equilibrium();
-                }
-
-                let sum: i128 = samples.fold(0, |acc, s| acc + i128::from(s.to_bits()));
-                Self::from_bits((sum / count) as $bits)
             }
         }
     };

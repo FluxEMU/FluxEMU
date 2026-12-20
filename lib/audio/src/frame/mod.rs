@@ -1,7 +1,7 @@
 use nalgebra::SVector;
 use num::Float;
 
-use crate::{FromSample, Interpolator, SampleFormat, sample::IntoSample};
+use crate::{FromSample, Interpolator, SampleFormat, SampleIterator, sample::IntoSample};
 
 /// Helper iterator for operating on frames of samples
 pub trait FrameIterator<S: SampleFormat, const CHANNELS: usize>:
@@ -57,7 +57,7 @@ impl<S: SampleFormat, const CHANNELS: usize, SourceIterator: Iterator<Item = SVe
                 let start = (index * CHANNELS) / CHANNELS2;
                 let end = (((index + 1) * CHANNELS) / CHANNELS2).max(start + 1);
 
-                S::average(frame.as_slice()[start..end].iter().copied())
+                frame.as_slice()[start..end].iter().copied().average()
             })
         })
     }
