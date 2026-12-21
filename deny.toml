@@ -20,9 +20,11 @@ allow = [
 multiple-versions = "allow"
 
 [sources]
-# We have to keep these around
 allow-git = [
+  # We need 3.0 `clatter`, which raises its `getrandom` dependency high enough for NuttX support
   "https://github.com/jmlepisto/clatter",
+  # The latest alpha gets functionality right that we need, but isn't on crates.io
   "https://github.com/encounter/nod",
+  # This fork contains cherry picked patches for NuttX support
   "https://github.com/FluxEMU/libc",
 ]
