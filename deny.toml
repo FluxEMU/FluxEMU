@@ -24,4 +24,5 @@ multiple-versions = "allow"
 allow-git = [
   "https://github.com/jmlepisto/clatter",
   "https://github.com/encounter/nod",
+  "https://github.com/FluxEMU/libc",
 ]

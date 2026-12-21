@@ -194,6 +194,9 @@ clippy.too_many_lines = "warn"
 clippy.unnecessary_debug_formatting = "warn"
 clippy.wildcard_imports = "warn"
 
+[patch.crates-io]
+libc = { git = "https://github.com/FluxEMU/libc", branch = "libc-0.2" }
+
 [profile.bench]
 inherits = "profiling"
 

@@ -4284,8 +4284,7 @@ checksum = "1d7ec35daa100c021d93d843dffb47767f7a042751403fccb254424fb4ba9252"
 [[package]]
 name = "libc"
 version = "0.2.192"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
+source = "git+https://github.com/FluxEMU/libc?branch=libc-0.2#6d6e973ee53d5be3daafc06c76aa64b698e05249"
 
 [[package]]
 name = "libloading"
