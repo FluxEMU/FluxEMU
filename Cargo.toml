@@ -7,6 +7,7 @@ members = [
   "shell/*",
   "shell/nuttallite/nuttx/boards/*/custom/rust",
   "system/*/*",
+  "transport/*",
   "utils/",
   "xtask",
 ]
@@ -121,6 +122,7 @@ sevenz-rust2 = "0.29"
 sha1 = "0.11"
 sha2 = "0.11"
 skera = "0.10"
+socket2 = "0.6"
 softbuffer = "0.4"
 strum = { version = "0.28", features = ["derive"] }
 syn = { version = "3.0", features = ["full"] }
@@ -128,6 +130,7 @@ tempfile = "3.27"
 thin-vec = "0.2"
 thiserror = "2.0"
 tokio = "1.54"
+tokio-util = "0.7"
 toml = "1.2"
 tracing = "0.1"
 tracing-subscriber = "0.3"
@@ -178,6 +181,8 @@ fluxemu-system-atari-lynx = { path = "system/atari/lynx" }
 fluxemu-system-nintendo-gameboy = { path = "system/nintendo/gameboy" }
 fluxemu-system-nintendo-nes = { path = "system/nintendo/nes" }
 fluxemu-system-other-chip8 = { path = "system/other/chip8" }
+
+fluxemu-transport-tcp = { path = "transport/tcp" }
 
 [workspace.lints]
 clippy.cloned_instead_of_copied = "warn"

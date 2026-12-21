@@ -20,6 +20,7 @@ See the [top level readme](readme.md#toolchain) for acquiring the toolchain, and
 | `utils`      | Command line utility                                                                                      |
 | `xtask`      | Workspace helper tasks                                                                                    |
 | `external`   | Third party code and data, pulled in as submodules                                                        |
+| `transport`  | Transport implementations for netplay                                                                     |
 
 # Formatting
 

@@ -1,0 +1,19 @@
+[package]
+name = "fluxemu-transport-tcp"
+version = "0.0.1"
+edition = { workspace = true }
+rust-version = { workspace = true }
+repository = { workspace = true }
+license = { workspace = true }
+
+[dependencies]
+bytes = { workspace = true }
+fluxemu-netplay = { workspace = true }
+futures = { workspace = true }
+socket2 = { workspace = true }
+tokio = { workspace = true, features = ["net", "rt"] }
+tokio-util = { workspace = true, features = ["codec"] }
+url = { workspace = true }
+
+[lints]
+workspace = true

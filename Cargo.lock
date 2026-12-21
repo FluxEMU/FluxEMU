@@ -2879,6 +2879,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "fluxemu-transport-tcp"
+version = "0.0.1"
+dependencies = [
+ "bytes",
+ "fluxemu-netplay",
+ "futures",
+ "socket2",
+ "tokio",
+ "tokio-util",
+ "url",
+]
+
+[[package]]
 name = "fluxemu-utils"
 version = "0.0.1"
 dependencies = [
