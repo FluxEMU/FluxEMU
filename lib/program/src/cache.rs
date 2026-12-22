@@ -1,7 +1,7 @@
 use std::{collections::BTreeSet, path::Path};
 
 use jiff::{Span, Timestamp, civil::Date, tz::TimeZone};
-use redb::{Database, Durability, ReadableDatabase, ReadableTable, TableDefinition};
+use redb::{Builder, Database, Durability, ReadableDatabase, ReadableTable, TableDefinition};
 use serde::{Deserialize, Serialize};
 
 use crate::{FileDigest, RomId};
@@ -26,7 +26,11 @@ impl DigestCache {
     pub const GRACE_PERIOD_DAYS: u32 = 14;
 
     pub fn open(path: impl AsRef<Path>) -> Result<Self, redb::Error> {
-        let database = Database::create(path)?;
+        Self::open_with(&Database::builder(), path)
+    }
+
+    pub fn open_with(builder: &Builder, path: impl AsRef<Path>) -> Result<Self, redb::Error> {
+        let database = builder.create(path)?;
 
         let transaction = database.begin_write()?;
         transaction.open_table(DIGEST_TABLE)?;
@@ -36,9 +40,13 @@ impl DigestCache {
     }
 
     pub fn try_open(path: impl AsRef<Path>) -> Option<Self> {
+        Self::try_open_with(&Database::builder(), path)
+    }
+
+    pub fn try_open_with(builder: &Builder, path: impl AsRef<Path>) -> Option<Self> {
         let path = path.as_ref();
 
-        let result = match Self::open(path) {
+        let result = match Self::open_with(builder, path) {
             Err(err) if holds_unusable_data(&err) => {
                 tracing::warn!(
                     "Recreating the digest cache at {}, ROMs will be rehashed: {}",
@@ -48,7 +56,7 @@ impl DigestCache {
 
                 std::fs::remove_file(path)
                     .map_err(redb::Error::from)
-                    .and_then(|_| Self::open(path))
+                    .and_then(|_| Self::open_with(builder, path))
             }
             result => result,
         };
