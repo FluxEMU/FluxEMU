@@ -43,6 +43,8 @@ pub struct LibraryState {
     language: Option<Iso639Alpha3>,
     flag: Option<ProgramFlag>,
     store: Option<RomSource>,
+    filters_open: bool,
+    filters_width: f32,
     system: Option<String>,
     details: Option<ProgramId>,
     covers: BTreeMap<ProgramId, TextureHandle>,
@@ -75,7 +77,7 @@ pub struct Library<'a, P: Platform> {
 }
 
 impl<P: Platform> Widget for Library<'_, P> {
-    fn ui(self, ui: &mut Ui) -> Response {
+    fn ui(mut self, ui: &mut Ui) -> Response {
         let scanning = self.core.is_library_scanning();
         let back_requested = self.state.details.is_none()
             && !ui.ctx().egui_wants_keyboard_input()
@@ -94,102 +96,30 @@ impl<P: Platform> Widget for Library<'_, P> {
                 self.core.refresh_library();
             }
 
-            let mut languages: Vec<_> = self
-                .core
-                .library()
-                .flat_map(|entry| entry.manifest.info.languages())
-                .copied()
-                .collect::<BTreeSet<_>>()
-                .into_iter()
-                .collect();
-            languages.sort_by_key(Iso639Alpha3::english_name);
-
-            ComboBox::from_id_salt("library_language")
-                .selected_text(language_filter_label(self.state.language))
-                .show_ui(ui, |ui| {
-                    ui.selectable_value(
-                        &mut self.state.language,
-                        None,
-                        language_filter_label(None),
-                    );
-
-                    for language in languages {
-                        ui.selectable_value(
-                            &mut self.state.language,
-                            Some(language),
-                            language.english_name(),
-                        );
-                    }
-                });
-
-            let flags: BTreeSet<_> = self
-                .core
-                .library()
-                .flat_map(|entry| entry.manifest.info.flags())
-                .copied()
-                .collect();
-
-            ComboBox::from_id_salt("library_flag")
-                .selected_text(flag_filter_label(self.state.flag))
-                .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut self.state.flag, None, flag_filter_label(None));
-
-                    for flag in flags {
-                        ui.selectable_value(
-                            &mut self.state.flag,
-                            Some(flag),
-                            flag_filter_label(Some(flag)),
-                        );
-                    }
-                });
-
-            let mut stores: Vec<_> = self
-                .core
-                .environment()
-                .rom_stores
-                .keys()
-                .cloned()
-                .map(RomSource::Store)
-                .collect();
-
-            let other_sources: BTreeSet<_> = self
-                .core
-                .library()
-                .flat_map(|entry| &entry.sources)
-                .filter(|source| !matches!(source, RomSource::Store(_)))
-                .cloned()
-                .collect();
-            stores.extend(other_sources);
-
-            if let Some(store) = &self.state.store
-                && !stores.contains(store)
-            {
-                self.state.store = None;
-            }
-
-            let listing_problems = self.core.listing_problems();
-
-            ComboBox::from_id_salt("library_store")
-                .selected_text(store_filter_label(
-                    ui,
-                    self.state.store.as_ref(),
-                    listing_problems,
-                ))
-                .show_ui(ui, |ui| {
-                    ui.selectable_value(
-                        &mut self.state.store,
-                        None,
-                        store_filter_label(ui, None, listing_problems),
-                    );
-
-                    for store in stores {
-                        let label = store_filter_label(ui, Some(&store), listing_problems);
-                        ui.selectable_value(&mut self.state.store, Some(store), label);
-                    }
-                });
-
             let minimum_search_width =
                 MINIMUM_SEARCH_WIDTH_EM * TextStyle::Body.resolve(ui.style()).size;
+
+            let compact = ui.available_size_before_wrap().x
+                < self.state.filters_width + ui.spacing().item_spacing.x + minimum_search_width;
+
+            if compact {
+                let filtering = self.state.language.is_some()
+                    || self.state.flag.is_some()
+                    || self.state.store.is_some();
+
+                if ui
+                    .add(
+                        Button::new(RichText::new(icon::FUNNEL).size(20.0))
+                            .selected(self.state.filters_open || filtering),
+                    )
+                    .on_hover_text(t!("library.filters"))
+                    .clicked()
+                {
+                    self.state.filters_open = !self.state.filters_open;
+                }
+            } else {
+                self.show_filters(ui);
+            }
 
             if ui.available_size_before_wrap().x < minimum_search_width {
                 ui.end_row();
@@ -201,7 +131,13 @@ impl<P: Platform> Widget for Library<'_, P> {
                     .hint_text(t!("library.search"))
                     .desired_width(ui.available_size_before_wrap().x),
             );
+
+            compact
         });
+
+        if header.inner && self.state.filters_open {
+            ui.horizontal_wrapped(|ui| self.show_filters(ui));
+        }
 
         if scanning {
             ui.ctx().request_repaint_after(SCAN_REPAINT_INTERVAL);
@@ -354,6 +290,112 @@ impl<P: Platform> Widget for Library<'_, P> {
         }
 
         header.response
+    }
+}
+
+impl<P: Platform> Library<'_, P> {
+    fn show_filters(&mut self, ui: &mut Ui) {
+        let mut languages: Vec<_> = self
+            .core
+            .library()
+            .flat_map(|entry| entry.manifest.info.languages())
+            .copied()
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        languages.sort_by_key(Iso639Alpha3::english_name);
+
+        let language_filter = ComboBox::from_id_salt("library_language")
+            .selected_text(language_filter_label(self.state.language))
+            .show_ui(ui, |ui| {
+                ui.selectable_value(&mut self.state.language, None, language_filter_label(None));
+
+                for language in languages {
+                    ui.selectable_value(
+                        &mut self.state.language,
+                        Some(language),
+                        language.english_name(),
+                    );
+                }
+            });
+
+        let flags: BTreeSet<_> = self
+            .core
+            .library()
+            .flat_map(|entry| entry.manifest.info.flags())
+            .copied()
+            .collect();
+
+        let flag_filter = ComboBox::from_id_salt("library_flag")
+            .selected_text(flag_filter_label(self.state.flag))
+            .show_ui(ui, |ui| {
+                ui.selectable_value(&mut self.state.flag, None, flag_filter_label(None));
+
+                for flag in flags {
+                    ui.selectable_value(
+                        &mut self.state.flag,
+                        Some(flag),
+                        flag_filter_label(Some(flag)),
+                    );
+                }
+            });
+
+        let mut stores: Vec<_> = self
+            .core
+            .environment()
+            .rom_stores
+            .keys()
+            .cloned()
+            .map(RomSource::Store)
+            .collect();
+
+        let other_sources: BTreeSet<_> = self
+            .core
+            .library()
+            .flat_map(|entry| &entry.sources)
+            .filter(|source| !matches!(source, RomSource::Store(_)))
+            .cloned()
+            .collect();
+        stores.extend(other_sources);
+
+        if let Some(store) = &self.state.store
+            && !stores.contains(store)
+        {
+            self.state.store = None;
+        }
+
+        let listing_problems = self.core.listing_problems();
+
+        let store_filter = ComboBox::from_id_salt("library_store")
+            .selected_text(store_filter_label(
+                ui,
+                self.state.store.as_ref(),
+                listing_problems,
+            ))
+            .show_ui(ui, |ui| {
+                ui.selectable_value(
+                    &mut self.state.store,
+                    None,
+                    store_filter_label(ui, None, listing_problems),
+                );
+
+                for store in stores {
+                    let label = store_filter_label(ui, Some(&store), listing_problems);
+                    ui.selectable_value(&mut self.state.store, Some(store), label);
+                }
+            });
+
+        let filters_width = language_filter.response.rect.width()
+            + flag_filter.response.rect.width()
+            + store_filter.response.rect.width()
+            + 2.0 * ui.spacing().item_spacing.x;
+
+        if filters_width != self.state.filters_width {
+            self.state.filters_width = filters_width;
+
+            // Lay the header out again before showing a frame with stale widths
+            ui.ctx().request_discard("Library filter width changed");
+        }
     }
 }
 

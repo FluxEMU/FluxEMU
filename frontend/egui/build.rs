@@ -17,6 +17,7 @@ const ICONS: &[Icon] = &[
     Icon::Folder,
     Icon::FolderOpen,
     Icon::Footprints,
+    Icon::Funnel,
     Icon::Gamepad2,
     Icon::Info,
     Icon::Library,

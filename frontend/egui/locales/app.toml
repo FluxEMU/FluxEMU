@@ -187,6 +187,9 @@ en = "Rescan ROM stores"
 [library.search]
 en = "Search"
 
+[library.filters]
+en = "Filters"
+
 [library.programs]
 en = "programs"
 
