@@ -1,10 +1,12 @@
 use std::collections::{BTreeSet, HashMap};
 
-use egui::{Button, ComboBox, Frame, TextEdit, Ui, vec2};
+use egui::{Button, ComboBox, Frame, Ui, vec2};
 use fluxemu_frontend::{FrontendCore, Platform};
 use fluxemu_program::RomStoreSpecification;
 use indexmap::IndexMap;
 use rust_i18n::t;
+
+use crate::utils::singleline_text_edit;
 
 #[derive(Debug, Clone)]
 struct RomStoreDraft {
@@ -168,7 +170,7 @@ fn show_store(
     let mut remove_store = false;
 
     ui.horizontal(|ui| {
-        let mut name_edit = TextEdit::singleline(&mut draft.name)
+        let mut name_edit = singleline_text_edit(&mut draft.name)
             .hint_text(t!("rom_stores.name"))
             .desired_width(160.0);
 
@@ -206,13 +208,13 @@ fn show_store(
                 let key_width = (ui.available_width() * 0.3).clamp(80.0, 200.0);
                 ui.add_sized(
                     [key_width, row_height],
-                    TextEdit::singleline(key).hint_text(t!("rom_stores.option_key")),
+                    singleline_text_edit(key).hint_text(t!("rom_stores.option_key")),
                 );
 
                 let value_width = ui.available_width() - row_height - ui.spacing().item_spacing.x;
                 ui.add_sized(
                     [value_width, row_height],
-                    TextEdit::singleline(value).hint_text(t!("rom_stores.option_value")),
+                    singleline_text_edit(value).hint_text(t!("rom_stores.option_value")),
                 );
 
                 if ui

@@ -7,7 +7,7 @@ use std::{
 
 use egui::{
     Align, Button, ComboBox, Context, Frame, Layout, Response, ScrollArea, Sense, Spinner,
-    TextEdit, TextWrapMode, Widget,
+    TextWrapMode, Widget,
 };
 use fluxemu_frontend::{FrontendCore, Platform, SessionId};
 use indexmap::IndexMap;
@@ -22,7 +22,10 @@ use tokio::{
     sync::mpsc::{UnboundedReceiver, UnboundedSender, error::TryRecvError, unbounded_channel},
 };
 
-use crate::{icon, utils::to_egui_color};
+use crate::{
+    icon,
+    utils::{singleline_text_edit, to_egui_color},
+};
 
 #[derive(Clone, Debug)]
 pub struct DirectoryEntry {
@@ -180,7 +183,7 @@ impl<P: Platform> Widget for FileBrowser<'_, P> {
                             // Make sure the background is visible through the text edit
                             ui.visuals_mut().extreme_bg_color = to_egui_color(BLACK.with_alpha(0));
 
-                            let mut edit = TextEdit::singleline(pathbar_contents);
+                            let mut edit = singleline_text_edit(pathbar_contents);
                             edit = edit.desired_width(ui.available_width());
 
                             // Note that [TextEdit] loses focus when you press enter

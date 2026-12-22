@@ -1,15 +1,15 @@
 use std::path::PathBuf;
 
 use egui::{
-    Align2, Color32, ColorImage, CornerRadius, FontId, Frame, Grid, Image, Sense, TextEdit,
-    TextureHandle, TextureOptions, Ui, vec2,
+    Align2, Color32, ColorImage, CornerRadius, FontId, Frame, Grid, Image, Sense, TextureHandle,
+    TextureOptions, Ui, vec2,
 };
 use fluxemu_frontend::{AvatarError, FrontendCore, Platform, prepare_avatar};
 use fluxemu_identity::Avatar;
 use rust_i18n::t;
 use tokio::task::JoinHandle;
 
-use crate::Frontend;
+use crate::{Frontend, utils::singleline_text_edit};
 
 const PREVIEW_SIDE: f32 = 64.0;
 
@@ -44,7 +44,7 @@ impl<P: Platform> Frontend<P> {
             .show(ui, |ui| {
                 ui.label(t!("settings.name"));
                 ui.vertical(|ui| {
-                    if ui.add(TextEdit::singleline(name)).changed() {
+                    if ui.add(singleline_text_edit(name)).changed() {
                         editor.name_error = core
                             .set_profile_name(name.clone())
                             .err()
@@ -142,7 +142,7 @@ impl<P: Platform> Frontend<P> {
                     {
                         ui.horizontal(|ui| {
                             ui.add(
-                                TextEdit::singleline(&mut editor.picture_path)
+                                singleline_text_edit(&mut editor.picture_path)
                                     .hint_text(t!("settings.picture_path_hint")),
                             );
 

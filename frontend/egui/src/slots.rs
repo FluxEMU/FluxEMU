@@ -17,7 +17,7 @@ use rust_i18n::t;
 
 use crate::{
     Frontend,
-    utils::{allocate_fill_aspect, to_egui_color},
+    utils::{allocate_fill_aspect, singleline_text_edit, to_egui_color},
 };
 
 const REFRESH_INTERVAL: Duration = Duration::from_millis(500);
@@ -197,7 +197,7 @@ impl<P: Platform> Frontend<P> {
         let name = if detail.multiline_name {
             TextEdit::multiline(&mut detail.name).desired_rows(2)
         } else {
-            TextEdit::singleline(&mut detail.name)
+            singleline_text_edit(&mut detail.name)
         };
 
         ui.add(name.font(TextStyle::Heading).desired_width(f32::INFINITY));

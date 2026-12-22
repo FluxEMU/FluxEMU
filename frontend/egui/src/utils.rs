@@ -1,8 +1,8 @@
 use std::{f64::consts::TAU, sync::Arc, time::Duration};
 
 use egui::{
-    Color32, Context, FontData, FontDefinitions, FontFamily, Id, LayerId, Order, Rect, Response,
-    Sense, Stroke, StrokeKind, TextStyle,
+    Color32, Context, EventFilter, FontData, FontDefinitions, FontFamily, Id, LayerId, Order, Rect,
+    Response, Sense, Stroke, StrokeKind, TextBuffer, TextEdit, TextStyle,
 };
 use nalgebra::Vector2;
 use palette::Srgba;
@@ -144,4 +144,13 @@ pub fn paint_focus_outline(context: &Context, excluded: Id) {
         );
 
     context.request_repaint_after(FOCUS_PULSE_REPAINT_INTERVAL);
+}
+
+pub fn singleline_text_edit(text: &mut dyn TextBuffer) -> TextEdit<'_> {
+    TextEdit::singleline(text).event_filter(EventFilter {
+        horizontal_arrows: true,
+        vertical_arrows: false,
+        tab: false,
+        ..Default::default()
+    })
 }

@@ -11,8 +11,8 @@ use byte_unit::{Byte, UnitType};
 use egui::{
     Align, Align2, Atom, AtomExt, Button, CentralPanel, Color32, ComboBox, ContainerAtom,
     CornerRadius, Direction, FontId, Frame, Galley, Grid, Id, Image, Key, Layout, Modal, Panel,
-    Rect, Response, RichText, ScrollArea, Sense, StrokeKind, TextEdit, TextFormat, TextStyle,
-    TextWrapMode, TextureHandle, Ui, Widget, pos2, text::LayoutJob, vec2,
+    Rect, Response, RichText, ScrollArea, Sense, StrokeKind, TextFormat, TextStyle, TextWrapMode,
+    TextureHandle, Ui, Widget, pos2, text::LayoutJob, vec2,
 };
 use egui_virtual_list::VirtualList;
 use fluxemu_frontend::{FrontendCore, Identification, LibraryEntry, Platform, SessionId};
@@ -23,7 +23,7 @@ use fluxemu_program::{
 use nalgebra::Vector2;
 use rust_i18n::t;
 
-use crate::icon;
+use crate::{icon, utils::singleline_text_edit};
 
 const PREFERRED_CARD_WIDTH_EM: f32 = 10.0;
 const CARDS_PER_ROW: RangeInclusive<usize> = 1..=10;
@@ -197,7 +197,7 @@ impl<P: Platform> Widget for Library<'_, P> {
 
             ui.label(icon::SEARCH);
             ui.add(
-                TextEdit::singleline(&mut self.state.search)
+                singleline_text_edit(&mut self.state.search)
                     .hint_text(t!("library.search"))
                     .desired_width(ui.available_size_before_wrap().x),
             );
