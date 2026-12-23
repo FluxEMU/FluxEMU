@@ -10,7 +10,7 @@ use std::{
 use egui::{Event, Modifiers, PointerButton, Pos2, TouchDeviceId, TouchId, TouchPhase};
 use nalgebra::Point2;
 
-use crate::sys;
+use crate::{runtime::Wakeup, sys};
 
 // NOTE: This was only tested on a single board with an extremely hacky rube goldberg-esque setup
 //
@@ -25,10 +25,11 @@ pub struct Touchscreen {
 }
 
 impl Touchscreen {
-    pub fn open() -> Option<Self> {
+    pub fn open(wakeup: &Wakeup) -> Option<Self> {
         let mut file = File::open(DEVICE_PATH).ok()?;
 
         let (sender, points) = mpsc::channel();
+        let wakeup = wakeup.clone();
 
         thread::Builder::new()
             .name("touchscreen poll".to_string())
@@ -37,6 +38,8 @@ impl Touchscreen {
                     if sender.send(point).is_err() {
                         break;
                     }
+
+                    wakeup.notify();
                 }
             })
             .inspect_err(|error| tracing::error!("Could not start touchscreen thread: {error}"))

@@ -174,6 +174,12 @@ impl Framebuffer {
         })
     }
 
+    #[inline]
+    pub fn has_vsync(&self) -> bool {
+        // Waiting on page flips only happens if there is more than one page
+        self.page_count > 1
+    }
+
     pub fn back_page(&mut self) -> RefMutTexture<'_, Pixel> {
         let start = self.back_page * self.page_length;
         // SAFETY: `self.mapping` is valid for the lifetime of `self` and uniquely borrowed via `&mut self`

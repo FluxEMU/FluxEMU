@@ -1,4 +1,8 @@
-use std::{collections::HashMap, sync::Arc, time::Instant};
+use std::{
+    collections::HashMap,
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 use egui::{FontData, FontDefinitions, FontFamily, RawInput, Rect, ViewportId, ViewportInfo};
 use fluxemu_database::ProgramDatabase;
@@ -17,7 +21,7 @@ use tokio::runtime::Handle;
 use crate::{
     build_machine::get_factories,
     platform::Platform,
-    runtime::{AudioRuntime, GraphicsRuntime, Touchscreen, open_graphics_runtime},
+    runtime::{AudioRuntime, GraphicsRuntime, Touchscreen, Wakeup, open_graphics_runtime},
 };
 
 // Many test screens are entirely too small and need this to keep anything visible
@@ -56,7 +60,10 @@ pub fn run(
     let session = core.create_session(None);
     let mut frontend = Frontend::new(core, session, notifications, font_definitions);
     let mut graphics_runtime = open_graphics_runtime()?;
-    let mut touchscreen = Touchscreen::open();
+    let wakeup = Wakeup::default();
+    let mut touchscreen = Touchscreen::open(&wakeup);
+
+    forward_repaint_requests(frontend.egui_context(), &wakeup);
 
     let display_dimensions = graphics_runtime
         .display_context()
@@ -67,13 +74,17 @@ pub fn run(
         .min()
         .min(1.0);
     let logical_dimensions = display_dimensions / pixels_per_point;
+    let has_vsync = graphics_runtime.display_context().has_vsync();
 
     let start_time = Instant::now();
 
     loop {
-        frontend.maybe_reset_graphics_to_meet_machine_requirements(|_, sealed_machine_builder| {
-            graphics_runtime.reconfigure(sealed_machine_builder.graphics_requirements());
-        });
+        frontend.maybe_reset_graphics_to_meet_machine_requirements(
+            |egui_context, sealed_machine_builder| {
+                forward_repaint_requests(egui_context, &wakeup);
+                graphics_runtime.reconfigure(sealed_machine_builder.graphics_requirements());
+            },
+        );
 
         let mut events = Vec::new();
 
@@ -104,7 +115,26 @@ pub fn run(
         };
 
         let full_output = frontend.run(raw_input, &mut graphics_runtime);
+        let repaint_delay = full_output
+            .viewport_output
+            .get(&ViewportId::ROOT)
+            .map_or(Duration::ZERO, |output| output.repaint_delay);
 
         graphics_runtime.present(frontend.egui_context(), BLACK, full_output);
+
+        // Without vsync nothing paces us
+        if !has_vsync {
+            wakeup.wait(repaint_delay);
+        }
     }
+}
+
+fn forward_repaint_requests(egui_context: &egui::Context, wakeup: &Wakeup) {
+    let wakeup = wakeup.clone();
+
+    egui_context.set_request_repaint_callback(move |info| {
+        if info.delay.is_zero() {
+            wakeup.notify();
+        }
+    });
 }

@@ -17,6 +17,7 @@ pub fn open_graphics_runtime() -> Result<GraphicsRuntime, FramebufferError> {
     let front_page = framebuffer.front_page();
     let display = FramebufferDisplay {
         dimensions: Vector2::new(front_page.width() as u32, front_page.height() as u32),
+        has_vsync: framebuffer.has_vsync(),
     };
 
     Ok(GraphicsRuntime::new(
@@ -33,6 +34,14 @@ pub fn open_graphics_runtime() -> Result<GraphicsRuntime, FramebufferError> {
 #[derive(Debug, Clone, Copy)]
 pub struct FramebufferDisplay {
     dimensions: Vector2<u32>,
+    has_vsync: bool,
+}
+
+impl FramebufferDisplay {
+    #[inline]
+    pub fn has_vsync(&self) -> bool {
+        self.has_vsync
+    }
 }
 
 impl DisplayContext for FramebufferDisplay {
