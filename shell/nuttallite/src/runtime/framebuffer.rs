@@ -16,10 +16,7 @@ use thiserror::Error;
 
 use crate::sys;
 
-// FIXME: Many of the stuff we are pulling from sys::* should probably be in libc::*
-
 const DEVICE_PATH: &str = "/dev/fb0";
-const MAP_FAILED: usize = usize::MAX;
 
 pub type Pixel = Packed<Rgb565Order, u16>;
 
@@ -131,14 +128,14 @@ impl Framebuffer {
             libc::mmap(
                 ptr::null_mut(),
                 plane_info.fblen,
-                (sys::PROT_READ | sys::PROT_WRITE) as i32,
-                sys::MAP_SHARED as i32,
+                libc::PROT_READ | libc::PROT_WRITE,
+                libc::MAP_SHARED,
                 file.as_raw_fd(),
                 0,
             )
         };
 
-        if mapping.addr() == MAP_FAILED {
+        if mapping == libc::MAP_FAILED {
             return Err(io::Error::last_os_error().into());
         }
 
@@ -196,12 +193,12 @@ impl Framebuffer {
             return Ok(());
         }
 
-        let mut poll_descriptor: sys::pollfd = unsafe { mem::zeroed() };
+        let mut poll_descriptor: libc::pollfd = unsafe { mem::zeroed() };
         poll_descriptor.fd = self.file.as_raw_fd();
-        poll_descriptor.events = libc::POLLOUT as _;
+        poll_descriptor.events = libc::POLLOUT;
 
         loop {
-            if unsafe { sys::poll(&raw mut poll_descriptor, 1, -1) } >= 0 {
+            if unsafe { libc::poll(&raw mut poll_descriptor, 1, -1) } >= 0 {
                 return Ok(());
             }
 

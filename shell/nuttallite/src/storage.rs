@@ -29,7 +29,7 @@ pub fn mount_storage_partition() -> Result<StorageBacking, std::io::Error> {
     let target = CString::new(STORAGE_DIRECTORY.as_os_str().as_bytes()).unwrap();
 
     for mount_point in BOARD_SD_CARD_MOUNT_POINTS {
-        let _ = unsafe { sys::umount2(mount_point.as_ptr(), 0) };
+        let _ = unsafe { libc::umount2(mount_point.as_ptr(), 0) };
     }
 
     if mount(Some(SD_CARD_DEVICE), &target, c"vfat").is_ok() {
@@ -108,7 +108,7 @@ fn register_partition(parent: &CStr, partition: Partition) -> Option<CString> {
 
 fn mount(source: Option<&CStr>, target: &CStr, filesystem_type: &CStr) -> std::io::Result<()> {
     let result = unsafe {
-        sys::mount(
+        libc::mount(
             source.map_or(std::ptr::null(), CStr::as_ptr),
             target.as_ptr(),
             filesystem_type.as_ptr(),
