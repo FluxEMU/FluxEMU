@@ -207,7 +207,7 @@ impl<P: Platform> Frontend<P> {
     }
 }
 
-fn settings_grid(id: &str) -> Grid {
+pub(crate) fn settings_grid(id: &str) -> Grid {
     Grid::new(id).num_columns(2).spacing(vec2(16.0, 10.0))
 }
 

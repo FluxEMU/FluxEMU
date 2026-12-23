@@ -63,7 +63,7 @@ impl<P: Platform> Frontend<P> {
                         let preview = editor.preview.get_or_insert_with(|| {
                             let avatar = core.profile().avatar?;
 
-                            Some(preview_texture(ui, &avatar))
+                            Some(avatar_texture(ui, "profile-picture", &avatar))
                         });
 
                         let preview_size = vec2(PREVIEW_SIDE, PREVIEW_SIDE);
@@ -216,7 +216,7 @@ fn spawn_import<P: Platform>(
         .spawn_blocking(move || prepare_avatar(&std::fs::read(path)?))
 }
 
-fn preview_texture(ui: &Ui, avatar: &Avatar) -> TextureHandle {
+pub(crate) fn avatar_texture(ui: &Ui, id: &str, avatar: &Avatar) -> TextureHandle {
     let texture = avatar.texture();
 
     let pixels: Vec<_> = texture
@@ -227,7 +227,7 @@ fn preview_texture(ui: &Ui, avatar: &Avatar) -> TextureHandle {
         .collect();
 
     ui.ctx().load_texture(
-        "profile-picture",
+        id,
         ColorImage::new([texture.width(), texture.height()], pixels),
         TextureOptions::LINEAR,
     )
