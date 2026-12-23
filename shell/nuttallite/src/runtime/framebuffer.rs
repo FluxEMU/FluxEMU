@@ -111,8 +111,13 @@ impl Framebuffer {
             });
         };
 
-        let page_count =
-            (plane_info.yres_virtual as usize / dimensions.y).min(plane_info.fblen / page_bytes);
+        // Drivers like `lcd_framebuffer` leave this as 0, which NuttX treats as a single page
+        let virtual_height = match plane_info.yres_virtual as usize {
+            0 => dimensions.y,
+            virtual_height => virtual_height,
+        };
+
+        let page_count = (virtual_height / dimensions.y).min(plane_info.fblen / page_bytes);
 
         if page_count == 0 {
             return Err(FramebufferError::InvalidGeometry {
