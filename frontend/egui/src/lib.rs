@@ -23,7 +23,7 @@ use egui::{
 use fluxemu_frontend::{
     FrontendCore, FrontendEvent, Platform, SessionId, SlotKind, notification::NotificationReceiver,
 };
-use fluxemu_runtime::machine::{Machine, builder::SealedMachineBuilder};
+use fluxemu_runtime::machine::{FramebufferListener, Machine, builder::SealedMachineBuilder};
 use palette::{
     WithAlpha,
     named::{BLACK, WHITE},
@@ -66,6 +66,15 @@ pub struct Frontend<P: Platform> {
     initial_fullscreen_applied: bool,
     /// ID of area where framebuffers will be drawn
     machine_view_area: Id,
+}
+
+#[derive(Debug)]
+struct RepaintOnFramebufferWrite(egui::Context);
+
+impl FramebufferListener for RepaintOnFramebufferWrite {
+    fn framebuffer_written(&self) {
+        self.0.request_repaint();
+    }
 }
 
 impl<P: Platform> Frontend<P> {
@@ -128,6 +137,10 @@ impl<P: Platform> Frontend<P> {
             .start_pending_machine(self.session, |sealed_machine_builder| {
                 callback(&egui_context, sealed_machine_builder)
             });
+
+        if let Some(machine) = self.core.machine(self.session) {
+            machine.add_framebuffer_listener(RepaintOnFramebufferWrite(self.egui_context.clone()));
+        }
 
         self.simulation_controller_ui_state = simulation_controller::State::default();
         self.set_machine_focus(true);
@@ -289,8 +302,9 @@ impl<P: Platform> Frontend<P> {
                 paint_pause_grid(&painter, rect, ui.input(|input| input.time));
             }
 
-            // Repaint as soon as possible, in reality limited to vsync
-            self.egui_context.request_repaint();
+            if controller.get_paused() {
+                self.egui_context.request_repaint();
+            }
 
             if self.debug_overlay_visible {
                 let ui_state = &mut self.simulation_controller_ui_state;
