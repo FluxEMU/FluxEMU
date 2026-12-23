@@ -8,7 +8,7 @@ use std::{
 use fluxemu_database::ProgramDatabase;
 use fluxemu_frontend::notification::notification_channel;
 use fluxemu_paths::load_environment;
-use fluxemu_program::ProgramManager;
+use fluxemu_program::{DigestCache, ProgramManager};
 use redb::Database;
 use tokio::runtime::Runtime;
 use tracing::level_filters::LevelFilter;
@@ -153,7 +153,13 @@ fn main(arguments: &[String]) -> Result<(), Box<dyn std::error::Error>> {
             .set_cache_size(0)
             .create(&environment.database_location)?,
     )?;
-    let program_manager = ProgramManager::new(environment.rom_stores.clone());
+    let program_manager = ProgramManager::with_digest_cache(
+        environment.rom_stores.clone(),
+        DigestCache::try_open_with(
+            Database::builder().set_cache_size(0),
+            &environment.digest_cache_location,
+        ),
+    );
 
     match frontend_selection {
         #[cfg(feature = "egui")]
