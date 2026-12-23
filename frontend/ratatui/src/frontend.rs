@@ -164,7 +164,7 @@ impl<P: Platform<GraphicsApi = Software, GraphicsRuntime = PassthroughGraphicsRu
             && self.core.start_pending_machine(self.session, |_| ())
         {
             if let Some(machine) = self.core.machine(self.session) {
-                machine.set_framebuffer_listener(self.external_input.clone());
+                machine.add_framebuffer_listener(self.external_input.clone());
             }
 
             self.machine_view.clear();

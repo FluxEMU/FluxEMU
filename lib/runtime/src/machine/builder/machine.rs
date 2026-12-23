@@ -5,13 +5,14 @@ use std::{
     fmt::Display,
     marker::PhantomData,
     ops::RangeInclusive,
-    sync::{Arc, Mutex, OnceLock, RwLock},
+    sync::{Arc, Mutex, RwLock, atomic::AtomicU32},
 };
 
 use bytes::Bytes;
 use fluxemu_platform::Platform;
 use fluxemu_program::{Manifest, ProgramFile, ProgramManager, RomId, SystemId};
 use rustc_hash::FxBuildHasher;
+use sdd::AtomicOwned;
 
 use crate::{
     ResourcePath,
@@ -339,7 +340,8 @@ impl<P: Platform> MachineBuilder<P> {
             address_spaces,
             input_devices: self.input_devices,
             framebuffers,
-            framebuffer_listener: OnceLock::new(),
+            framebuffer_listeners: AtomicOwned::default(),
+            next_framebuffer_listener_id: AtomicU32::new(1),
             program_specification: self.program_specification,
             audio_channels: self.audio_channels,
             component_registry_data: self.component_registry_data,

@@ -3,9 +3,13 @@ use std::{
     collections::{HashMap, HashSet},
     fmt::Debug,
     hash::BuildHasher,
+    num::NonZero,
     ops::Deref,
     rc::{Rc, Weak},
-    sync::{Arc, Mutex, OnceLock, RwLock, RwLockReadGuard, RwLockWriteGuard},
+    sync::{
+        Arc, Mutex, RwLock, RwLockReadGuard, RwLockWriteGuard,
+        atomic::{AtomicU32, Ordering},
+    },
     time::Duration,
 };
 
@@ -16,6 +20,7 @@ use fluxemu_program::{Manifest, ProgramManager};
 use num::FromPrimitive;
 use ron::value::RawValue;
 use rustc_hash::FxBuildHasher;
+use sdd::{AtomicOwned, Guard, Owned, Tag};
 use tracing::Level;
 
 use crate::{
@@ -35,6 +40,18 @@ pub mod builder;
 pub trait FramebufferListener: Debug + Send + Sync {
     fn framebuffer_written(&self);
 }
+
+#[derive(Debug, Clone)]
+pub(crate) struct FramebufferListenerEntry {
+    id: NonZero<u32>,
+    pub(crate) listener: Arc<dyn FramebufferListener>,
+}
+
+pub(crate) type FramebufferListeners = Vec<FramebufferListenerEntry>;
+
+/// Registration of a [FramebufferListener]
+#[derive(Debug)]
+pub struct FramebufferListenerId(NonZero<u32>);
 
 #[derive(Debug)]
 pub(crate) struct FramebufferSlot {
@@ -60,7 +77,8 @@ where
     pub(crate) memory_registry_data: MemoryRegistryData,
     /// All framebuffers this machine has
     pub(crate) framebuffers: HashMap<ResourcePath, Mutex<FramebufferSlot>, FxBuildHasher>,
-    pub(crate) framebuffer_listener: OnceLock<Box<dyn FramebufferListener>>,
+    pub(crate) framebuffer_listeners: AtomicOwned<FramebufferListeners>,
+    pub(crate) next_framebuffer_listener_id: AtomicU32,
     /// All audio outputs this machine has
     pub(crate) audio_channels: HashSet<ResourcePath, FxBuildHasher>,
     /// The program that this machine was set up with, if any
@@ -142,8 +160,53 @@ impl Machine {
         self.program_specification.as_ref()
     }
 
-    pub fn set_framebuffer_listener(&self, listener: impl FramebufferListener + 'static) {
-        self.framebuffer_listener.set(Box::new(listener)).unwrap();
+    /// Listeners run on the emulation thread, please don't do anything heavy
+    pub fn add_framebuffer_listener(
+        &self,
+        listener: impl FramebufferListener + 'static,
+    ) -> FramebufferListenerId {
+        let id = NonZero::new(
+            self.next_framebuffer_listener_id
+                .fetch_add(1, Ordering::Relaxed),
+        )
+        .expect("Framebuffer listener IDs ran out");
+        let listener: Arc<dyn FramebufferListener> = Arc::new(listener);
+
+        self.update_framebuffer_listeners(|listeners| {
+            listeners.push(FramebufferListenerEntry {
+                id,
+                listener: listener.clone(),
+            });
+        });
+
+        FramebufferListenerId(id)
+    }
+
+    pub fn remove_framebuffer_listener(&self, id: FramebufferListenerId) {
+        self.update_framebuffer_listeners(|listeners| {
+            listeners.retain(|entry| entry.id != id.0);
+        });
+    }
+
+    fn update_framebuffer_listeners(&self, mut update: impl FnMut(&mut FramebufferListeners)) {
+        let guard = Guard::new();
+        let mut current = self.framebuffer_listeners.load(Ordering::Acquire, &guard);
+
+        loop {
+            let mut listeners = current.as_ref().cloned().unwrap_or_default();
+            update(&mut listeners);
+
+            match self.framebuffer_listeners.compare_exchange(
+                current,
+                (Some(Owned::new(listeners)), Tag::None),
+                Ordering::AcqRel,
+                Ordering::Acquire,
+                &guard,
+            ) {
+                Ok(_) => return,
+                Err((_, actual)) => current = actual,
+            }
+        }
     }
 }
 

@@ -2,10 +2,11 @@ use std::{
     cell::{Cell, RefCell, UnsafeCell},
     marker::PhantomData,
     rc::{Rc, Weak},
-    sync::Arc,
+    sync::{Arc, atomic::Ordering},
 };
 
 use fluxemu_graphics::api::GraphicsApi;
+use sdd::Guard;
 
 use crate::{
     ComponentPath, ResourcePath,
@@ -130,8 +131,16 @@ impl RuntimeHandle {
 
         drop(slot);
 
-        if let Some(listener) = self.machine.framebuffer_listener.get() {
-            listener.framebuffer_written();
+        let guard = Guard::new();
+        if let Some(listeners) = self
+            .machine
+            .framebuffer_listeners
+            .load(Ordering::Acquire, &guard)
+            .as_ref()
+        {
+            for entry in listeners {
+                entry.listener.framebuffer_written();
+            }
         }
 
         Some(result)
