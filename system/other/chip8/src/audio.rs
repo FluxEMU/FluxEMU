@@ -1,4 +1,4 @@
-use fluxemu_audio::{SampleFormat, SquareWave};
+use fluxemu_audio::{PulseWave, SampleFormat};
 use fluxemu_platform::Platform;
 use fluxemu_runtime::{
     RuntimeHandle,
@@ -21,7 +21,7 @@ const INTERNAL_SAMPLE_RATE: f32 = 1760.0;
 pub struct State {
     // The CPU will set this according to what the program wants
     timer: u8,
-    wave_generator: SquareWave<f32, 1>,
+    wave_generator: PulseWave<f32, 1>,
     timer_accumulator: Period,
     audio_accumulator: f32,
 }
@@ -115,7 +115,7 @@ impl<P: Platform> ComponentConfig<P> for Chip8AudioConfig {
         Ok(Audio {
             state: State {
                 timer: 0,
-                wave_generator: SquareWave::new(440.0, INTERNAL_SAMPLE_RATE, 0.5),
+                wave_generator: PulseWave::new(440.0, INTERNAL_SAMPLE_RATE, 0.5, 0.5),
                 timer_accumulator: Period::ZERO,
                 audio_accumulator: 0.0,
             },

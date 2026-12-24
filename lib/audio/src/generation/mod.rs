@@ -1,3 +1,3 @@
-mod square;
+mod pulse;
 
-pub use square::SquareWave;
+pub use pulse::PulseWave;
