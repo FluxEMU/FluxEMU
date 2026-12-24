@@ -3,33 +3,35 @@ use serde::{Deserialize, Serialize};
 
 use crate::SampleFormat;
 
-/// Square wave generator
-#[derive(Debug, Serialize, Deserialize)]
-pub struct SquareWave<S: SampleFormat, const CHANNELS: usize> {
+/// Pulse wave generator
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct PulseWave<S: SampleFormat, const CHANNELS: usize> {
     step: f32,
     phase: f32,
     amplitude: S,
+    duty: f32,
 }
 
-impl<S: SampleFormat, const CHANNELS: usize> SquareWave<S, CHANNELS> {
-    /// Create the square wave
-    pub fn new(frequency: f32, sample_rate: f32, amplitude: S) -> Self {
+impl<S: SampleFormat, const CHANNELS: usize> PulseWave<S, CHANNELS> {
+    /// Create the pulse wave
+    pub fn new(frequency: f32, sample_rate: f32, amplitude: S, duty: f32) -> Self {
         let step = frequency / sample_rate;
 
         Self {
             step,
             phase: 0.0,
             amplitude,
+            duty,
         }
     }
 }
 
-impl<S: SampleFormat, const CHANNELS: usize> Iterator for SquareWave<S, CHANNELS> {
+impl<S: SampleFormat, const CHANNELS: usize> Iterator for PulseWave<S, CHANNELS> {
     type Item = SVector<S, CHANNELS>;
 
     fn next(&mut self) -> Option<Self::Item> {
-        // A square wave toggles every 0.5 in phase
-        let value = if self.phase < 0.5 {
+        // A pulse wave toggles after the duty in phase
+        let value = if self.phase < self.duty {
             S::equilibrium() + self.amplitude
         } else {
             S::equilibrium() - self.amplitude
