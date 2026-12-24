@@ -13,6 +13,7 @@ use fluxemu_frontend::{
     notification::NotificationReceiver,
 };
 use fluxemu_frontend_egui::{Frontend, rendering::EguiCapableGraphicsRuntime};
+use fluxemu_netplay::TransportRegistry;
 use fluxemu_program::ProgramManager;
 use nalgebra::Vector2;
 use palette::named::BLACK;
@@ -58,7 +59,16 @@ pub fn run(
         AudioRuntime,
     );
     let session = core.create_session(None);
-    let mut frontend = Frontend::new(core, session, notifications, font_definitions);
+    let mut frontend = Frontend::new(
+        core,
+        session,
+        notifications,
+        font_definitions,
+        // FIXME: The TCP transport needs mio, which does not build against the NuttX libc
+        //
+        // It probably will with 13.2 so revisit then
+        TransportRegistry::new(),
+    );
     let mut graphics_runtime = open_graphics_runtime()?;
     let wakeup = Wakeup::default();
     let mut touchscreen = Touchscreen::open(&wakeup);

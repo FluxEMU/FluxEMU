@@ -60,7 +60,13 @@ pub fn run<R: ProducableGraphicsRuntime<Window> + EguiCapableGraphicsRuntime>(
         audio_runtime,
     );
     let session = core.create_session(initial_program);
-    let mut frontend = Frontend::new(core, session, notifications, load_fonts());
+    let mut frontend = Frontend::new(
+        core,
+        session,
+        notifications,
+        load_fonts(),
+        crate::netplay::transports(),
+    );
 
     frontend.register_gamepad(
         HostInputDeviceInstanceId::PLATFORM_RESERVED,

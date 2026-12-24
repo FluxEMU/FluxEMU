@@ -23,6 +23,7 @@ use egui::{
 use fluxemu_frontend::{
     FrontendCore, FrontendEvent, Platform, SessionId, SlotKind, notification::NotificationReceiver,
 };
+use fluxemu_netplay::TransportRegistry;
 use fluxemu_runtime::machine::{FramebufferListener, Machine, builder::SealedMachineBuilder};
 use palette::{
     WithAlpha,
@@ -59,6 +60,7 @@ pub struct Frontend<P: Platform> {
     settings_category: SettingsCategory,
     simulation_controller_ui_state: simulation_controller::State,
     profile_editor: ProfileEditor,
+    transports: TransportRegistry,
     debug_overlay_visible: bool,
     notification_marquee: NotificationMarquee,
     font_definitions: FontDefinitions,
@@ -83,6 +85,7 @@ impl<P: Platform> Frontend<P> {
         session: SessionId,
         notifications: NotificationReceiver,
         font_definitions: FontDefinitions,
+        transports: TransportRegistry,
     ) -> Self {
         let file_browser_state =
             FileBrowserState::new(core.environment().file_browser_home_directory.clone());
@@ -102,6 +105,7 @@ impl<P: Platform> Frontend<P> {
             settings_category: SettingsCategory::default(),
             simulation_controller_ui_state: simulation_controller::State::default(),
             profile_editor: ProfileEditor::default(),
+            transports,
             debug_overlay_visible: false,
             notification_marquee: NotificationMarquee::default(),
             font_definitions,

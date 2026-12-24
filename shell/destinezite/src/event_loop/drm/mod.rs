@@ -95,7 +95,13 @@ pub fn run<R: ProducableGraphicsRuntime<DrmContext> + EguiCapableGraphicsRuntime
         audio_runtime,
     );
     let session = core.create_session(initial_program);
-    let mut frontend = Frontend::new(core, session, notifications, load_fonts());
+    let mut frontend = Frontend::new(
+        core,
+        session,
+        notifications,
+        load_fonts(),
+        crate::netplay::transports(),
+    );
     let gamepad_context = GamepadContext::new(&mut frontend);
 
     let egui_input_collector = Mutex::new(EguiInputCollector::new(scale_factor));

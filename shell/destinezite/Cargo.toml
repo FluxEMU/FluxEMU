@@ -46,6 +46,7 @@ fluxemu-graphics = { workspace = true }
 fluxemu-identity = { workspace = true }
 fluxemu-input = { workspace = true }
 fluxemu-math = { workspace = true }
+fluxemu-netplay = { workspace = true }
 fluxemu-paths = { workspace = true }
 fluxemu-program = { workspace = true, features = ["mmap"] }
 fluxemu-runtime = { workspace = true }
@@ -101,6 +102,7 @@ fluxemu-system-nintendo-nes = {
 fluxemu-system-other-chip8 = {
   workspace = true,
 }
+fluxemu-transport-tcp = { workspace = true }
 
 [target.'cfg(not(target_os = "linux"))'.dependencies]
 keyring = { workspace = true }

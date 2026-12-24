@@ -59,6 +59,7 @@ fluxemu-graphics = { workspace = true }
 fluxemu-identity = { workspace = true }
 fluxemu-input = { workspace = true }
 fluxemu-math = { workspace = true }
+fluxemu-netplay = { workspace = true }
 fluxemu-paths = { workspace = true }
 fluxemu-platform = { workspace = true }
 fluxemu-program = { workspace = true }

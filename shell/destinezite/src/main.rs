@@ -51,6 +51,7 @@ mod cli;
 mod display;
 mod event_loop;
 mod gamepad;
+mod netplay;
 mod platform;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {

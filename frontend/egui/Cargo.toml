@@ -21,6 +21,7 @@ fluxemu-identity = { workspace = true }
 fluxemu-input = { workspace = true }
 fluxemu-locale = { workspace = true }
 fluxemu-math = { workspace = true }
+fluxemu-netplay = { workspace = true, features = ["frontend"] }
 fluxemu-program = { workspace = true, features = ["filesystem"] }
 fluxemu-runtime = { workspace = true }
 fluxemu-system = { workspace = true }
