@@ -5,6 +5,9 @@ panic = "abort"
 panic = "immediate-abort"
 rustflags = ["-Zlocation-detail=none"]
 
+[profile.release.package.redb]
+opt-level = "z"
+
 [unstable]
 build-std-features = ["optimize_for_size"]
 panic-immediate-abort = true
