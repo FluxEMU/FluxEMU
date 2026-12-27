@@ -13,6 +13,7 @@ const ICONS: &[Icon] = &[
     Icon::Bug,
     Icon::Camera,
     Icon::CircleX,
+    Icon::Copy,
     Icon::Eye,
     Icon::Folder,
     Icon::FolderOpen,
@@ -25,11 +26,14 @@ const ICONS: &[Icon] = &[
     Icon::Pause,
     Icon::Pencil,
     Icon::Play,
+    Icon::Plug,
+    Icon::Radio,
     Icon::RefreshCw,
     Icon::Save,
     Icon::Search,
     Icon::Settings,
     Icon::TriangleAlert,
+    Icon::Users,
     Icon::Fullscreen,
 ];
 

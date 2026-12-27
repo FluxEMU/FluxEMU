@@ -2381,6 +2381,7 @@ dependencies = [
  "strum",
  "tokio",
  "tracing",
+ "url",
  "uuid",
  "wgpu",
 ]

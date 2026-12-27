@@ -8,6 +8,7 @@ mod marquee;
 mod menu_panel;
 mod profile;
 pub mod rendering;
+mod rollback;
 mod rom_stores;
 mod settings;
 mod simulation_controller;
@@ -60,7 +61,7 @@ pub struct Frontend<P: Platform> {
     settings_category: SettingsCategory,
     simulation_controller_ui_state: simulation_controller::State,
     profile_editor: ProfileEditor,
-    transports: TransportRegistry,
+    rollback_state: rollback::State,
     debug_overlay_visible: bool,
     notification_marquee: NotificationMarquee,
     font_definitions: FontDefinitions,
@@ -90,6 +91,8 @@ impl<P: Platform> Frontend<P> {
         let file_browser_state =
             FileBrowserState::new(core.environment().file_browser_home_directory.clone());
         let rom_store_editor = RomStoreEditor::new(&core.environment().rom_stores);
+        let rollback_state =
+            rollback::State::new(transports, &core.environment().netplay.bind_addresses);
 
         Self {
             core,
@@ -105,7 +108,7 @@ impl<P: Platform> Frontend<P> {
             settings_category: SettingsCategory::default(),
             simulation_controller_ui_state: simulation_controller::State::default(),
             profile_editor: ProfileEditor::default(),
-            transports,
+            rollback_state,
             debug_overlay_visible: false,
             notification_marquee: NotificationMarquee::default(),
             font_definitions,
@@ -147,6 +150,7 @@ impl<P: Platform> Frontend<P> {
         }
 
         self.simulation_controller_ui_state = simulation_controller::State::default();
+        self.rollback_state.reset_egui_context();
         self.set_machine_focus(true);
         self.menu_panel.is_expanded = false;
         self.menu_panel.current_tab = TabId::Machine;
@@ -166,6 +170,7 @@ impl<P: Platform> Frontend<P> {
 
         self.core.poll(graphics_runtime);
         self.handle_core_events();
+        self.update_rollback();
 
         let full_output = self.egui_context.clone().run_ui(external_input, |ui| {
             if !std::mem::replace(&mut self.initial_fullscreen_applied, true) {
@@ -209,6 +214,9 @@ impl<P: Platform> Frontend<P> {
                                 core: &mut self.core,
                                 session: self.session,
                             });
+                        }
+                        TabId::Rollback => {
+                            self.handle_rollback(ui);
                         }
                         TabId::Settings => {
                             self.handle_settings(ui);

@@ -339,3 +339,87 @@ en = "Hack"
 
 [library.flag.translation]
 en = "Translation"
+
+[rollback.binding]
+en = "Starting listeners..."
+
+[rollback.host]
+en = "Host"
+
+[rollback.host_description]
+en = "Listen for incoming players and share the running game"
+
+[rollback.address_hint]
+en = "tcp://host:3434"
+
+[rollback.no_transports]
+en = "No network transports are available on this platform"
+
+[rollback.no_transports_selected]
+en = "Select at least one transport to host on"
+
+[rollback.join]
+en = "Join"
+
+[rollback.join_description]
+en = "Connect to a hosted session and take controller 2"
+
+[rollback.connecting_to]
+en = "Connecting to %{address}"
+
+[rollback.game_not_in_library]
+en = "%{game} was not found in your library"
+
+[rollback.peer_missing_game]
+en = "%{peer} could not load the game: %{reason}"
+
+[rollback.cancel]
+en = "Cancel"
+
+[rollback.copy_id]
+en = "Copy ID"
+
+[rollback.unavailable_not_in_library]
+en = "it is not in their library"
+
+[rollback.unavailable_launch_failed]
+en = "it failed to start"
+
+[rollback.unavailable_no_program]
+en = "no program was loaded"
+
+[rollback.kicked]
+en = "You were removed from the lobby"
+
+[rollback.not_allowlisted]
+en = "You are not on the host's allowlist"
+
+[rollback.lobby_full]
+en = "The lobby is full"
+
+[rollback.already_connected]
+en = "This player is already connected"
+
+[rollback.stop]
+en = "Disconnect"
+
+[rollback.no_program]
+en = "Load a program before starting netplay"
+
+[rollback.peer_left]
+en = "The other player left"
+
+[rollback.peer_stopped_game]
+en = "%{peer} left the game, offering it to them again"
+
+[rollback.unavailable_desynced]
+en = "their game fell out of sync (%{reason})"
+
+[rollback.connection_lost]
+en = "The connection was lost"
+
+[rollback.machine_replaced]
+en = "The machine was replaced, netplay stopped"
+
+[rollback.dismiss]
+en = "Dismiss"

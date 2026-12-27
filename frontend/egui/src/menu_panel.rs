@@ -14,6 +14,7 @@ pub enum TabId {
     Snapshots,
     Saves,
     FileBrowser,
+    Rollback,
     Settings,
 }
 
@@ -29,6 +30,7 @@ impl TabId {
             Self::Snapshots => icon::CAMERA,
             Self::Saves => icon::SAVE,
             Self::FileBrowser => icon::FOLDER_OPEN,
+            Self::Rollback => icon::USERS,
             Self::Settings => icon::SETTINGS,
         }
     }
