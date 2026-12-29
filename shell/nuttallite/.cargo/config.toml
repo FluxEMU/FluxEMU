@@ -5,7 +5,28 @@ panic = "abort"
 panic = "immediate-abort"
 rustflags = ["-Zlocation-detail=none"]
 
+[profile.release.package.fluxemu-paths]
+opt-level = "z"
+
+[profile.release.package.harfrust]
+opt-level = "z"
+
+[profile.release.package.image]
+opt-level = "z"
+
+[profile.release.package.opendal-core]
+opt-level = "z"
+
+[profile.release.package.read-fonts]
+opt-level = "z"
+
 [profile.release.package.redb]
+opt-level = "z"
+
+[profile.release.package.ron]
+opt-level = "z"
+
+[profile.release.package.skrifa]
 opt-level = "z"
 
 [unstable]
