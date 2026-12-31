@@ -11,12 +11,14 @@ use url::Url;
 
 use self::{
     connect::ConnectForm,
-    widgets::{show_notice, show_progress},
+    widgets::{LobbyOptions, show_notice, show_progress},
 };
 use crate::{Frontend, icon};
 
 mod connect;
 mod widgets;
+
+const DEFAULT_GUEST_LIMIT: usize = 4;
 
 pub(super) struct HostTransportInput {
     pub(super) info: TransportInfo,
@@ -37,6 +39,10 @@ pub struct State {
     waker_registered: bool,
     host_transports: Vec<HostTransportInput>,
     join_address: String,
+    limit_guests: bool,
+    max_guests: usize,
+    allowlist_input: String,
+    allowlist_error: Option<String>,
     local_identity: LocalIdentity,
     local_avatar: Option<Option<TextureHandle>>,
     ui_error: Option<String>,
@@ -66,6 +72,10 @@ impl State {
             waker_registered: false,
             host_transports,
             join_address: String::new(),
+            limit_guests: false,
+            max_guests: DEFAULT_GUEST_LIMIT,
+            allowlist_input: String::new(),
+            allowlist_error: None,
             local_identity: LocalIdentity::default(),
             local_avatar: None,
             ui_error: None,
@@ -90,6 +100,11 @@ enum LobbyAction {
     Join,
     Disconnect,
     DismissNotice,
+    SetGuestLimit(Option<usize>),
+    SetReadOnlyByDefault(bool),
+    AllowlistAdd(PlayerId),
+    AllowlistRemove(PlayerId),
+    AllowlistToggle(bool),
 }
 
 impl<P: Platform> Frontend<P> {
@@ -122,6 +137,8 @@ impl<P: Platform> Frontend<P> {
 
         let profile = self.core.profile();
         let player_id = self.rollback_state.local_player_id();
+        let allowlist_enabled = self.core.environment().netplay.allowlist_enabled;
+        let allowlist = self.core.environment().netplay.allowlist.clone();
 
         if profile.avatar.is_some()
             != self
@@ -137,6 +154,10 @@ impl<P: Platform> Frontend<P> {
             lobby,
             host_transports,
             join_address,
+            limit_guests,
+            max_guests,
+            allowlist_input,
+            allowlist_error,
             local_avatar,
             ui_error,
             ..
@@ -145,6 +166,7 @@ impl<P: Platform> Frontend<P> {
         let notice = ui_error
             .clone()
             .or_else(|| lobby.notice().map(format_notice));
+        let read_only_by_default = lobby.read_only_by_default();
         let can_join = !lobby.transports().is_empty();
         let view = lobby.view();
         let mut actions = Vec::new();
@@ -165,6 +187,16 @@ impl<P: Platform> Frontend<P> {
                         host_transports,
                         join_address,
                         can_join,
+                        options: LobbyOptions {
+                            limit_guests,
+                            max_guests,
+                            read_only_by_default,
+                            allowlist_enabled,
+                            allowlist: &allowlist,
+                            allowlist_input,
+                            allowlist_error,
+                            actions: &mut actions,
+                        },
                     };
                     let action = form.show(ui);
 
@@ -180,7 +212,27 @@ impl<P: Platform> Frontend<P> {
                         actions.push(LobbyAction::Disconnect);
                     }
                 }
-                LobbyView::Hosting(_) | LobbyView::Joined(_) => {
+                LobbyView::Hosting(_) => {
+                    if ui
+                        .button((icon::CIRCLE_X, t!("rollback.stop").into_owned()))
+                        .clicked()
+                    {
+                        actions.push(LobbyAction::Disconnect);
+                    }
+
+                    ui.separator();
+                    ui.add(LobbyOptions {
+                        limit_guests,
+                        max_guests,
+                        read_only_by_default,
+                        allowlist_enabled,
+                        allowlist: &allowlist,
+                        allowlist_input,
+                        allowlist_error,
+                        actions: &mut actions,
+                    });
+                }
+                LobbyView::Joined(_) => {
                     if ui
                         .button((icon::CIRCLE_X, t!("rollback.stop").into_owned()))
                         .clicked()
@@ -235,6 +287,11 @@ impl<P: Platform> Frontend<P> {
                     .collect();
                 self.core.save_environment();
 
+                self.rollback_state.lobby.set_guest_limit(
+                    self.rollback_state
+                        .limit_guests
+                        .then_some(self.rollback_state.max_guests),
+                );
                 self.rollback_state.lobby.start_hosting(&self.core, targets);
             }
             LobbyAction::Join => {
@@ -261,6 +318,34 @@ impl<P: Platform> Frontend<P> {
             LobbyAction::DismissNotice => {
                 self.rollback_state.ui_error = None;
                 self.rollback_state.lobby.dismiss_notice();
+            }
+            LobbyAction::SetGuestLimit(limit) => {
+                self.rollback_state.lobby.set_guest_limit(limit);
+            }
+            LobbyAction::SetReadOnlyByDefault(read_only) => {
+                self.rollback_state
+                    .lobby
+                    .set_read_only_by_default(read_only);
+            }
+            LobbyAction::AllowlistAdd(player_id) => {
+                self.core
+                    .environment_mut()
+                    .netplay
+                    .allowlist
+                    .insert(player_id);
+                self.core.save_environment();
+            }
+            LobbyAction::AllowlistRemove(player_id) => {
+                self.core
+                    .environment_mut()
+                    .netplay
+                    .allowlist
+                    .remove(&player_id);
+                self.core.save_environment();
+            }
+            LobbyAction::AllowlistToggle(enabled) => {
+                self.core.environment_mut().netplay.allowlist_enabled = enabled;
+                self.core.save_environment();
             }
         }
     }

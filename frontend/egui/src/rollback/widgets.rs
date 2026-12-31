@@ -1,8 +1,14 @@
-use egui::{Align2, CornerRadius, FontId, Frame, Image, RichText, Sense, TextureHandle, Ui, vec2};
+use std::collections::BTreeSet;
+
+use egui::{
+    Align2, CornerRadius, FontId, Frame, Image, Key, Response, RichText, Sense, Slider,
+    TextureHandle, Ui, Widget, vec2,
+};
 use fluxemu_identity::{Avatar, PlayerId};
 use rust_i18n::t;
 
-use crate::{icon, profile::avatar_texture};
+use super::LobbyAction;
+use crate::{icon, profile::avatar_texture, settings::settings_grid, utils::singleline_text_edit};
 
 const AVATAR_SIDE: f32 = 40.0;
 
@@ -114,4 +120,120 @@ pub(super) fn show_progress(ui: &mut Ui, message: &str) -> bool {
         ui.button(t!("rollback.cancel")).clicked()
     })
     .inner
+}
+
+pub(super) struct LobbyOptions<'a> {
+    pub(super) limit_guests: &'a mut bool,
+    pub(super) max_guests: &'a mut usize,
+    pub(super) read_only_by_default: bool,
+    pub(super) allowlist_enabled: bool,
+    pub(super) allowlist: &'a BTreeSet<PlayerId>,
+    pub(super) allowlist_input: &'a mut String,
+    pub(super) allowlist_error: &'a mut Option<String>,
+    pub(super) actions: &'a mut Vec<LobbyAction>,
+}
+
+impl Widget for LobbyOptions<'_> {
+    fn ui(self, ui: &mut Ui) -> Response {
+        settings_grid("rollback_lobby_options")
+            .show(ui, |ui| self.show_rows(ui))
+            .response
+    }
+}
+
+impl LobbyOptions<'_> {
+    pub(super) fn show_rows(self, ui: &mut Ui) {
+        let Self {
+            limit_guests,
+            max_guests,
+            mut read_only_by_default,
+            mut allowlist_enabled,
+            allowlist,
+            allowlist_input,
+            allowlist_error,
+            actions,
+        } = self;
+
+        ui.label(t!("rollback.lobby"));
+        ui.horizontal(|ui| {
+            let mut changed = ui
+                .checkbox(limit_guests, t!("rollback.limit_guests"))
+                .changed();
+
+            if *limit_guests {
+                changed |= ui.add(Slider::new(max_guests, 1..=16)).changed();
+            }
+
+            if changed {
+                actions.push(LobbyAction::SetGuestLimit(
+                    limit_guests.then_some(*max_guests),
+                ));
+            }
+        });
+        ui.end_row();
+
+        ui.label("");
+        if ui
+            .checkbox(&mut read_only_by_default, t!("rollback.read_only_default"))
+            .on_hover_text(t!("rollback.read_only_hint"))
+            .changed()
+        {
+            actions.push(LobbyAction::SetReadOnlyByDefault(read_only_by_default));
+        }
+        ui.end_row();
+
+        ui.label("");
+        if ui
+            .checkbox(&mut allowlist_enabled, t!("rollback.allowlist_only"))
+            .changed()
+        {
+            actions.push(LobbyAction::AllowlistToggle(allowlist_enabled));
+        }
+        ui.end_row();
+
+        ui.label(t!("rollback.allowlist"));
+        ui.horizontal(|ui| {
+            let response = ui.add(
+                singleline_text_edit(allowlist_input).hint_text(t!("rollback.allowlist_hint")),
+            );
+            let submitted = ui.button(t!("rollback.allowlist_add")).clicked()
+                || (response.lost_focus() && ui.input(|input| input.key_pressed(Key::Enter)));
+
+            if submitted {
+                match allowlist_input.trim().parse::<PlayerId>() {
+                    Ok(player_id) => {
+                        actions.push(LobbyAction::AllowlistAdd(player_id));
+                        allowlist_input.clear();
+                        *allowlist_error = None;
+                    }
+                    Err(error) => *allowlist_error = Some(error.to_string()),
+                }
+            }
+        });
+        ui.end_row();
+
+        if let Some(error) = allowlist_error.as_deref() {
+            ui.label("");
+            ui.colored_label(ui.visuals().error_fg_color, error);
+            ui.end_row();
+        }
+
+        if allowlist.is_empty() {
+            ui.label("");
+            ui.weak(t!("rollback.allowlist_empty"));
+            ui.end_row();
+        }
+
+        for &player_id in allowlist {
+            ui.label("");
+            ui.horizontal(|ui| {
+                ui.label(fingerprint_text(player_id));
+
+                if ui.button(t!("rollback.allowlist_remove")).clicked() {
+                    actions.push(LobbyAction::AllowlistRemove(player_id));
+                }
+            });
+            ui.end_row();
+        }
+    }
 }

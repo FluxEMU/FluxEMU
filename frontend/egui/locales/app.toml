@@ -379,6 +379,36 @@ en = "Cancel"
 [rollback.copy_id]
 en = "Copy ID"
 
+[rollback.lobby]
+en = "Lobby"
+
+[rollback.limit_guests]
+en = "Limit guests"
+
+[rollback.read_only_default]
+en = "Read-only by default"
+
+[rollback.read_only_hint]
+en = "New guests join as spectators until granted a controller"
+
+[rollback.allowlist]
+en = "Allowlist"
+
+[rollback.allowlist_only]
+en = "Allowlist only"
+
+[rollback.allowlist_hint]
+en = "Paste a player ID"
+
+[rollback.allowlist_add]
+en = "Add"
+
+[rollback.allowlist_remove]
+en = "Remove"
+
+[rollback.allowlist_empty]
+en = "No allowed players yet"
+
 [rollback.unavailable_not_in_library]
 en = "it is not in their library"
 

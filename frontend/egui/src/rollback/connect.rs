@@ -4,7 +4,7 @@ use rust_i18n::t;
 
 use super::{
     HostTransportInput, LobbyAction,
-    widgets::{show_avatar, show_player},
+    widgets::{LobbyOptions, show_avatar, show_player},
 };
 use crate::{icon, settings::settings_grid, utils::singleline_text_edit};
 
@@ -15,6 +15,7 @@ pub(super) struct ConnectForm<'a> {
     pub(super) host_transports: &'a mut [HostTransportInput],
     pub(super) join_address: &'a mut String,
     pub(super) can_join: bool,
+    pub(super) options: LobbyOptions<'a>,
 }
 
 impl ConnectForm<'_> {
@@ -26,6 +27,7 @@ impl ConnectForm<'_> {
             host_transports,
             join_address,
             can_join,
+            options,
         } = self;
 
         let mut action = None;
@@ -69,6 +71,8 @@ impl ConnectForm<'_> {
                 ui.weak(t!("rollback.no_transports"));
             }
             ui.end_row();
+
+            options.show_rows(ui);
         });
 
         action
