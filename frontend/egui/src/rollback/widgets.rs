@@ -1,16 +1,29 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use egui::{
-    Align2, CornerRadius, FontId, Frame, Image, Key, Response, RichText, Sense, Slider,
+    Align2, ComboBox, CornerRadius, FontId, Frame, Image, Key, Response, RichText, Sense, Slider,
     TextureHandle, Ui, Widget, vec2,
 };
 use fluxemu_identity::{Avatar, PlayerId};
+use fluxemu_netplay::SessionStatus;
+use fluxemu_runtime::ResourcePath;
+use jiff::{
+    SignedDuration, Unit,
+    fmt::friendly::{Designator, Direction, FractionalUnit, Spacing, SpanPrinter},
+};
 use rust_i18n::t;
 
 use super::LobbyAction;
 use crate::{icon, profile::avatar_texture, settings::settings_grid, utils::singleline_text_edit};
 
 const AVATAR_SIDE: f32 = 40.0;
+
+const DURATION_PRINTER: SpanPrinter = SpanPrinter::new()
+    .designator(Designator::Compact)
+    .spacing(Spacing::BetweenUnits)
+    .zero_unit(Unit::Millisecond)
+    .fractional(Some(FractionalUnit::Millisecond))
+    .precision(Some(2));
 
 pub(super) fn fingerprint_text(player_id: PlayerId) -> RichText {
     RichText::new(player_id.fingerprint()).monospace()
@@ -26,6 +39,25 @@ pub(super) fn show_avatar(
         let avatar = avatar?;
 
         Some(avatar_texture(ui, texture_id, avatar))
+    });
+
+    show_avatar_texture(ui, texture.as_ref());
+}
+
+pub(super) fn show_peer_avatar(
+    ui: &mut Ui,
+    peer_id: PlayerId,
+    avatar: Option<&Avatar>,
+    peer_avatars: &mut BTreeMap<PlayerId, Option<TextureHandle>>,
+) {
+    let texture = peer_avatars.entry(peer_id).or_insert_with(|| {
+        let avatar = avatar?;
+
+        Some(avatar_texture(
+            ui,
+            &format!("rollback-peer-avatar-{peer_id}"),
+            avatar,
+        ))
     });
 
     show_avatar_texture(ui, texture.as_ref());
@@ -96,6 +128,39 @@ pub(super) fn show_player(
     });
 }
 
+/// Returns true if the selection changed
+pub(super) fn show_device_combo(
+    ui: &mut Ui,
+    id: impl egui::AsIdSalt,
+    selected: &mut Option<ResourcePath>,
+    devices: &[ResourcePath],
+) -> bool {
+    // No machine means nothing to assign yet
+    if devices.is_empty() {
+        ui.label("");
+
+        return false;
+    }
+
+    let mut changed = false;
+
+    ComboBox::from_id_salt(id)
+        .selected_text(format_device(selected.as_ref()))
+        .show_ui(ui, |ui| {
+            changed |= ui
+                .selectable_value(selected, None, t!("rollback.spectating"))
+                .changed();
+
+            for device in devices {
+                changed |= ui
+                    .selectable_value(selected, Some(device.clone()), device.to_string())
+                    .changed();
+            }
+        });
+
+    changed
+}
+
 /// Returns true if the notice was dismissed
 pub(super) fn show_notice(ui: &mut Ui, message: &str) -> bool {
     let color = ui.visuals().error_fg_color;
@@ -120,6 +185,40 @@ pub(super) fn show_progress(ui: &mut Ui, message: &str) -> bool {
         ui.button(t!("rollback.cancel")).clicked()
     })
     .inner
+}
+
+pub(super) fn show_waiting(ui: &mut Ui, message: &str) {
+    ui.horizontal(|ui| {
+        ui.spinner();
+        ui.label(message);
+    });
+}
+
+pub(super) fn show_session_status(ui: &mut Ui, status: SessionStatus) {
+    settings_grid("rollback_session_status").show(ui, |ui| {
+        ui.label(t!("rollback.state"));
+        if status.holding {
+            ui.colored_label(
+                ui.visuals().warn_fg_color,
+                t!("rollback.status_waiting_peer"),
+            );
+        } else {
+            ui.label(t!("rollback.status_synced"));
+        }
+        ui.end_row();
+
+        ui.label(t!("rollback.input_delay"));
+        ui.label(format_duration(status.input_delay, Direction::Sign));
+        ui.end_row();
+
+        ui.label(t!("rollback.lead"));
+        ui.label(format_duration(status.ahead, Direction::ForceSign));
+        ui.end_row();
+
+        ui.label(t!("rollback.rollbacks"));
+        ui.label(status.rollbacks.to_string());
+        ui.end_row();
+    });
 }
 
 pub(super) struct LobbyOptions<'a> {
@@ -236,4 +335,19 @@ impl LobbyOptions<'_> {
             ui.end_row();
         }
     }
+}
+
+fn format_duration(seconds: f32, direction: Direction) -> String {
+    let duration = SignedDuration::try_from_secs_f32(seconds).unwrap_or_default();
+
+    DURATION_PRINTER
+        .direction(direction)
+        .duration_to_string(&duration)
+}
+
+pub(super) fn format_device(device: Option<&ResourcePath>) -> String {
+    device.map_or_else(
+        || t!("rollback.spectating").into_owned(),
+        ToString::to_string,
+    )
 }

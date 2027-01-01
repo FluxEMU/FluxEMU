@@ -1,3 +1,5 @@
+use std::{collections::BTreeMap, time::Duration};
+
 use egui::{ScrollArea, TextureHandle, Ui};
 use fluxemu_frontend::Platform;
 use fluxemu_identity::PlayerId;
@@ -5,20 +7,24 @@ use fluxemu_netplay::{
     Lobby, LobbyNotice, LobbyView, RejectReason, TransportInfo, TransportRegistry,
     UnavailableReason,
 };
+use fluxemu_runtime::ResourcePath;
 use rust_i18n::t;
 use tokio::sync::oneshot;
 use url::Url;
 
 use self::{
     connect::ConnectForm,
+    host::HostLobby,
     widgets::{LobbyOptions, show_notice, show_progress},
 };
-use crate::{Frontend, icon};
+use crate::{Frontend, icon, menu_panel::TabId};
 
 mod connect;
+mod host;
 mod widgets;
 
 const DEFAULT_GUEST_LIMIT: usize = 4;
+const STATUS_REFRESH_INTERVAL: Duration = Duration::from_millis(250);
 
 pub(super) struct HostTransportInput {
     pub(super) info: TransportInfo,
@@ -45,6 +51,7 @@ pub struct State {
     allowlist_error: Option<String>,
     local_identity: LocalIdentity,
     local_avatar: Option<Option<TextureHandle>>,
+    peer_avatars: BTreeMap<PlayerId, Option<TextureHandle>>,
     ui_error: Option<String>,
 }
 
@@ -78,6 +85,7 @@ impl State {
             allowlist_error: None,
             local_identity: LocalIdentity::default(),
             local_avatar: None,
+            peer_avatars: BTreeMap::new(),
             ui_error: None,
         }
     }
@@ -85,6 +93,7 @@ impl State {
     pub fn reset_egui_context(&mut self) {
         self.waker_registered = false;
         self.local_avatar = None;
+        self.peer_avatars.clear();
     }
 
     fn local_player_id(&self) -> Option<PlayerId> {
@@ -99,9 +108,14 @@ enum LobbyAction {
     Host,
     Join,
     Disconnect,
+    ReturnToGame,
+    OpenLibrary,
     DismissNotice,
     SetGuestLimit(Option<usize>),
     SetReadOnlyByDefault(bool),
+    AssignHostDevice(Option<ResourcePath>),
+    AssignGuestDevice(PlayerId, Option<ResourcePath>),
+    KickGuest(PlayerId),
     AllowlistAdd(PlayerId),
     AllowlistRemove(PlayerId),
     AllowlistToggle(bool),
@@ -137,6 +151,7 @@ impl<P: Platform> Frontend<P> {
 
         let profile = self.core.profile();
         let player_id = self.rollback_state.local_player_id();
+        let devices = self.sorted_machine_input_devices();
         let allowlist_enabled = self.core.environment().netplay.allowlist_enabled;
         let allowlist = self.core.environment().netplay.allowlist.clone();
 
@@ -159,6 +174,7 @@ impl<P: Platform> Frontend<P> {
             allowlist_input,
             allowlist_error,
             local_avatar,
+            peer_avatars,
             ui_error,
             ..
         } = &mut self.rollback_state;
@@ -166,6 +182,7 @@ impl<P: Platform> Frontend<P> {
         let notice = ui_error
             .clone()
             .or_else(|| lobby.notice().map(format_notice));
+        let guest_limit = lobby.guest_limit();
         let read_only_by_default = lobby.read_only_by_default();
         let can_join = !lobby.transports().is_empty();
         let view = lobby.view();
@@ -212,13 +229,23 @@ impl<P: Platform> Frontend<P> {
                         actions.push(LobbyAction::Disconnect);
                     }
                 }
-                LobbyView::Hosting(_) => {
-                    if ui
-                        .button((icon::CIRCLE_X, t!("rollback.stop").into_owned()))
-                        .clicked()
-                    {
-                        actions.push(LobbyAction::Disconnect);
+                LobbyView::Hosting(host) => {
+                    if host.has_program {
+                        ui.ctx().request_repaint_after(STATUS_REFRESH_INTERVAL);
                     }
+
+                    HostLobby {
+                        profile: &profile,
+                        avatar_cache: local_avatar,
+                        player_id,
+                        host,
+                        guest_limit,
+                        devices: &devices,
+                        allowlist: &allowlist,
+                        peer_avatars,
+                        actions: &mut actions,
+                    }
+                    .show(ui);
 
                     ui.separator();
                     ui.add(LobbyOptions {
@@ -314,6 +341,15 @@ impl<P: Platform> Frontend<P> {
                 self.rollback_state
                     .lobby
                     .disconnect(&mut self.core, self.session);
+                self.rollback_state.peer_avatars.clear();
+            }
+            LobbyAction::ReturnToGame => {
+                self.menu_panel.current_tab = TabId::Machine;
+                self.menu_panel.is_expanded = false;
+                self.set_machine_focus(true);
+            }
+            LobbyAction::OpenLibrary => {
+                self.menu_panel.current_tab = TabId::Library;
             }
             LobbyAction::DismissNotice => {
                 self.rollback_state.ui_error = None;
@@ -326,6 +362,23 @@ impl<P: Platform> Frontend<P> {
                 self.rollback_state
                     .lobby
                     .set_read_only_by_default(read_only);
+            }
+            LobbyAction::AssignHostDevice(device) => {
+                self.rollback_state
+                    .lobby
+                    .assign_host_device(&mut self.core, self.session, device);
+            }
+            LobbyAction::AssignGuestDevice(guest_id, device) => {
+                self.rollback_state.lobby.assign_guest_device(
+                    &mut self.core,
+                    self.session,
+                    guest_id,
+                    device,
+                );
+            }
+            LobbyAction::KickGuest(guest_id) => {
+                self.rollback_state.lobby.kick_guest(guest_id);
+                self.rollback_state.peer_avatars.remove(&guest_id);
             }
             LobbyAction::AllowlistAdd(player_id) => {
                 self.core
@@ -367,6 +420,21 @@ impl<P: Platform> Frontend<P> {
 
         self.rollback_state.local_identity = LocalIdentity::Loading(receiver);
     }
+
+    fn sorted_machine_input_devices(&self) -> Vec<ResourcePath> {
+        let Some(machine) = self.core.machine(self.session) else {
+            return Vec::new();
+        };
+
+        let mut devices: Vec<_> = machine
+            .enter_runtime()
+            .input_devices()
+            .keys()
+            .cloned()
+            .collect();
+        devices.sort();
+        devices
+    }
 }
 
 fn format_notice(notice: &LobbyNotice) -> String {
@@ -402,7 +470,7 @@ fn format_reject(reason: RejectReason) -> String {
     }
 }
 
-fn format_unavailable(reason: &UnavailableReason) -> String {
+pub(super) fn format_unavailable(reason: &UnavailableReason) -> String {
     match reason {
         UnavailableReason::NotInLibrary => t!("rollback.unavailable_not_in_library").into_owned(),
         UnavailableReason::LaunchFailed => t!("rollback.unavailable_launch_failed").into_owned(),

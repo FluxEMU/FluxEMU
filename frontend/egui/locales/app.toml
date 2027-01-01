@@ -364,6 +364,33 @@ en = "Join"
 [rollback.join_description]
 en = "Connect to a hosted session and take controller 2"
 
+[rollback.role_host]
+en = "Host"
+
+[rollback.role_guest]
+en = "Guest"
+
+[rollback.you]
+en = "You"
+
+[rollback.status_starting]
+en = "Starting"
+
+[rollback.status_synced]
+en = "Synced"
+
+[rollback.status_waiting_peer]
+en = "Waiting for peer"
+
+[rollback.waiting_for_peer]
+en = "Waiting for a player to join"
+
+[rollback.launch_game_hint]
+en = "Launch a game from the Library or File Browser to start playing together"
+
+[rollback.open_library]
+en = "Open library"
+
 [rollback.connecting_to]
 en = "Connecting to %{address}"
 
@@ -375,6 +402,9 @@ en = "%{peer} could not load the game: %{reason}"
 
 [rollback.cancel]
 en = "Cancel"
+
+[rollback.stop_hosting]
+en = "Stop hosting"
 
 [rollback.copy_id]
 en = "Copy ID"
@@ -406,8 +436,14 @@ en = "Add"
 [rollback.allowlist_remove]
 en = "Remove"
 
+[rollback.allowlist_allow]
+en = "Allow"
+
 [rollback.allowlist_empty]
 en = "No allowed players yet"
+
+[rollback.kick]
+en = "Kick"
 
 [rollback.unavailable_not_in_library]
 en = "it is not in their library"
@@ -429,6 +465,24 @@ en = "The lobby is full"
 
 [rollback.already_connected]
 en = "This player is already connected"
+
+[rollback.input_delay]
+en = "Input delay"
+
+[rollback.spectating]
+en = "Spectating"
+
+[rollback.state]
+en = "State"
+
+[rollback.lead]
+en = "Lead"
+
+[rollback.rollbacks]
+en = "Rollbacks"
+
+[rollback.return_to_game]
+en = "Return to game"
 
 [rollback.stop]
 en = "Disconnect"
@@ -453,3 +507,12 @@ en = "The machine was replaced, netplay stopped"
 
 [rollback.dismiss]
 en = "Dismiss"
+
+[rollback.guest_count_one]
+en = "1 guest"
+
+[rollback.guest_count]
+en = "%{count} guests"
+
+[rollback.guest_count_limited]
+en = "%{count} / %{limit} guests"
