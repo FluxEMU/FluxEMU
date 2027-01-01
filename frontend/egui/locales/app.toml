@@ -385,6 +385,9 @@ en = "Waiting for peer"
 [rollback.waiting_for_peer]
 en = "Waiting for a player to join"
 
+[rollback.waiting_for_host_game]
+en = "Waiting for %{peer} to launch a game"
+
 [rollback.launch_game_hint]
 en = "Launch a game from the Library or File Browser to start playing together"
 
@@ -393,6 +396,12 @@ en = "Open library"
 
 [rollback.connecting_to]
 en = "Connecting to %{address}"
+
+[rollback.loading_game]
+en = "Loading %{game}"
+
+[rollback.scanning_library]
+en = "Scanning library for %{game}"
 
 [rollback.game_not_in_library]
 en = "%{game} was not found in your library"

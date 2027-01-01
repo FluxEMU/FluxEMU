@@ -4,8 +4,8 @@ use egui::{ScrollArea, TextureHandle, Ui};
 use fluxemu_frontend::Platform;
 use fluxemu_identity::PlayerId;
 use fluxemu_netplay::{
-    Lobby, LobbyNotice, LobbyView, RejectReason, TransportInfo, TransportRegistry,
-    UnavailableReason,
+    GuestProgramView, Lobby, LobbyNotice, LobbyView, RejectReason, TransportInfo,
+    TransportRegistry, UnavailableReason,
 };
 use fluxemu_runtime::ResourcePath;
 use rust_i18n::t;
@@ -14,12 +14,14 @@ use url::Url;
 
 use self::{
     connect::ConnectForm,
+    guest::GuestLobby,
     host::HostLobby,
     widgets::{LobbyOptions, show_notice, show_progress},
 };
-use crate::{Frontend, icon, menu_panel::TabId};
+use crate::{Frontend, menu_panel::TabId};
 
 mod connect;
+mod guest;
 mod host;
 mod widgets;
 
@@ -259,13 +261,20 @@ impl<P: Platform> Frontend<P> {
                         actions: &mut actions,
                     });
                 }
-                LobbyView::Joined(_) => {
-                    if ui
-                        .button((icon::CIRCLE_X, t!("rollback.stop").into_owned()))
-                        .clicked()
-                    {
-                        actions.push(LobbyAction::Disconnect);
+                LobbyView::Joined(guest) => {
+                    if matches!(guest.program, GuestProgramView::Running { .. }) {
+                        ui.ctx().request_repaint_after(STATUS_REFRESH_INTERVAL);
                     }
+
+                    GuestLobby {
+                        profile: &profile,
+                        avatar_cache: local_avatar,
+                        player_id,
+                        guest,
+                        peer_avatars,
+                        actions: &mut actions,
+                    }
+                    .show(ui);
                 }
             }
         });
