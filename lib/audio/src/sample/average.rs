@@ -62,7 +62,7 @@ mod tests {
         types::extra::{U7, U8, U63, U64},
     };
 
-    use crate::{SampleFormat, SampleIterator};
+    use crate::SampleIterator;
 
     #[test]
     fn extreme_fixed_values_do_not_overflow() {
