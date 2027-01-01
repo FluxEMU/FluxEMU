@@ -61,12 +61,12 @@ input = {
   features = ["log"],
 }
 itertools = "0.16"
-jiff = "1.1"
+jiff = "1.2"
 keyboard-types = { version = "0.8", default-features = false, features = ["serde"] }
 keyring = "4.2"
 libc = "0.2"
 libseat = "0.2"
-lucide-icons = "1.96"
+lucide-icons = "1.98"
 md-5 = "0.11"
 memmap2 = "0.9"
 ml-dsa = { version = "0.1", default-features = false, features = ["alloc", "zeroize"] }
@@ -113,7 +113,7 @@ rust-i18n-support = "=4.2.2"
 rustc-hash = "2.1"
 rustix = "1.1"
 scc = "3.9"
-sdd = "4.10"
+sdd = "4.12"
 sealed = "0.7"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
