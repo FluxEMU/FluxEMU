@@ -1,5 +1,6 @@
 //! Generic multiplatform frontend implementation for fluxemu
 
+mod controllers;
 mod file_browser;
 mod icon;
 mod input;
@@ -208,6 +209,7 @@ impl<P: Platform> Frontend<P> {
                             self.handle_slots(ui, SlotKind::Snapshot, graphics_runtime);
                         }
                         TabId::Saves => self.handle_slots(ui, SlotKind::Save, graphics_runtime),
+                        TabId::Controllers => self.handle_controllers(ui),
                         TabId::FileBrowser => {
                             ui.add(FileBrowser {
                                 state: &mut self.file_browser_state,

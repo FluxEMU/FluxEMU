@@ -430,7 +430,7 @@ impl<P: Platform> Frontend<P> {
         self.rollback_state.local_identity = LocalIdentity::Loading(receiver);
     }
 
-    fn sorted_machine_input_devices(&self) -> Vec<ResourcePath> {
+    pub(crate) fn sorted_machine_input_devices(&self) -> Vec<ResourcePath> {
         let Some(machine) = self.core.machine(self.session) else {
             return Vec::new();
         };

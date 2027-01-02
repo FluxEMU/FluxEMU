@@ -525,3 +525,42 @@ en = "%{count} guests"
 
 [rollback.guest_count_limited]
 en = "%{count} / %{limit} guests"
+
+[controllers.guest_heading]
+en = "Guest Input Devices"
+
+[controllers.host_heading]
+en = "Local Host Input Devices"
+
+[controllers.no_machine]
+en = "Load a program to view its guest input devices"
+
+[controllers.no_host]
+en = "No local input devices detected"
+
+[controllers.unassigned]
+en = "Unassigned"
+
+[controllers.not_bound]
+en = "Not controlling any port"
+
+[controllers.status_local]
+en = "Local"
+
+[controllers.you]
+en = "You"
+
+[controllers.you_host]
+en = "You (Host)"
+
+[controllers.remote_host]
+en = "%{name} (Host)"
+
+[controllers.remote_player]
+en = "%{name} (Remote)"
+
+[controllers.kind_keyboard]
+en = "Keyboard"
+
+[controllers.kind_gamepad]
+en = "Gamepad"

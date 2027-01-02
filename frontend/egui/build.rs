@@ -21,6 +21,7 @@ const ICONS: &[Icon] = &[
     Icon::Funnel,
     Icon::Gamepad2,
     Icon::Info,
+    Icon::Keyboard,
     Icon::Library,
     Icon::Lock,
     Icon::Pause,
